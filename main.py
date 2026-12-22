@@ -1,9 +1,12 @@
 import cv2, time, numpy as np
 from collections import defaultdict, deque
+from pathlib import Path
 from ultralytics import YOLO
 
-phone_model = YOLO(r"D:\\Hoda_project\\models\best.pt")
-pose_model = YOLO("yolo11n-pose.pt")
+BASE_DIR = Path(__file__).resolve().parent
+
+phone_model = YOLO(str(BASE_DIR / "models" / "best.pt"))
+pose_model = YOLO(str(BASE_DIR / "yolo11n-pose.pt"))
 
 CALIB_SECONDS = 30      # مدة الـ Calibration (أول دقيقة لكل طالب)
 MIN_SAMPLES = 100       # أقل عدد قراءات صالحة عشان الـ baseline يتعمل
