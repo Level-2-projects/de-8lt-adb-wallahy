@@ -1,6 +1,9 @@
 import cv2, time, os, tempfile, numpy as np, streamlit as st
 from collections import defaultdict, deque
+from pathlib import Path
 from ultralytics import YOLO
+
+BASE_DIR = Path(__file__).resolve().parent
 
 st.set_page_config(page_title="Proctor", layout="wide")
 WINDOW, RATIO, MIN_SAMPLES, MIN_STD = 30, 0.7, 100, 0.05
@@ -56,7 +59,7 @@ header[data-testid="stHeader"] { background: transparent; }
 # ================= دوال مساعدة =================
 @st.cache_resource
 def load_models():
-    return YOLO("D:\\Hoda_project\\models\\best.pt"), YOLO("yolo11n-pose.pt")
+    return YOLO(str(BASE_DIR / "models" / "best.pt")), YOLO(str(BASE_DIR / "yolo11n-pose.pt"))
 
 def head_offset(kp, cf):
     if min(cf[0], cf[1], cf[2]) < 0.5:
