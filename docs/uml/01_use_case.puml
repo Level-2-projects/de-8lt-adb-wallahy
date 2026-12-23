@@ -1,0 +1,42 @@
+@startuml ExamGuard_UseCase
+' ExamGuard - Use case diagram (derived from app.py and main.py)
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "Proctor /\nLecturer" as Proctor
+actor "Webcam or\nVideo File" as Source
+
+rectangle "ExamGuard - Automated Proctoring Assistant" {
+  usecase "UC1  Start / stop\nmonitoring session" as UC1
+  usecase "UC2  Select input source\n(webcam / video file)" as UC2
+  usecase "UC3  Configure detection\nthresholds" as UC3
+  usecase "UC4  Register proctor IDs" as UC4
+  usecase "UC5  Limit detection to\nstudent zone" as UC5
+  usecase "UC6  Track students\n(persistent IDs)" as UC6
+  usecase "UC7  Calibrate head\nbaseline" as UC7
+  usecase "UC8  Detect head turn" as UC8
+  usecase "UC9  Detect phone\nin room" as UC9
+  usecase "UC10 Log incident and\nsave snapshot" as UC10
+  usecase "UC11 Review incident log" as UC11
+  usecase "UC12 View live metrics\n(students, flags, FPS)" as UC12
+}
+
+Proctor --> UC1
+Proctor --> UC2
+Proctor --> UC3
+Proctor --> UC4
+Proctor --> UC5
+Proctor --> UC11
+Source --> UC6
+
+UC1 ..> UC6 : include
+UC6 ..> UC7 : include
+UC6 ..> UC8 : include
+UC6 ..> UC9 : include
+UC8 ..> UC10 : extend
+UC9 ..> UC10 : extend
+UC10 ..> UC11 : include
+UC1 ..> UC12 : include
+UC5 ..> UC6 : extend
+@enduml

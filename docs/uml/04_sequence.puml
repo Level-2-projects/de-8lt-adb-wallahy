@@ -1,0 +1,38 @@
+@startuml ExamGuard_Sequence
+' ExamGuard - Sequence diagram: one frame of a monitored session
+skinparam shadowing false
+skinparam maxMessageSize 260
+skinparam ParticipantFontSize 13
+skinparam ArrowFontSize 12
+skinparam ParticipantPadding 6
+
+actor "Proctor" as P
+participant "Streamlit page\napp.py" as UI
+participant "Pose model\nYOLO" as POSE
+participant "Head logic\nhead_offset, head_status" as LOGIC
+participant "Phone model\nYOLO" as PHONE
+participant "Incident log\nlog, last_event" as LOG
+
+P -> UI : Run monitoring = on
+UI -> UI : load models, open VideoCapture
+loop every frame
+  UI -> POSE : track(frame, persist=True)
+  POSE --> UI : ids, keypoints, confidences, boxes
+  loop each tracked student
+    UI -> LOGIC : head_offset(kp, cf)
+    LOGIC --> UI : offset, or None
+    UI -> LOGIC : head_status(pid, off, now)
+    LOGIC --> UI : (calib | ok | flag, dev)
+    UI -> UI : draw box in the status colour
+  end
+  UI -> PHONE : predict(frame, conf)
+  PHONE --> UI : phone boxes
+  UI -> UI : push phone_now into the window
+  opt share of the window > 0.7
+    UI -> LOG : event (kind, who)
+    LOG -> LOG : cooldown test, 10 s
+  end
+  UI --> P : frame, and cards every 8 frames
+end
+UI -> UI : cap.release()
+@enduml

@@ -1,0 +1,27 @@
+@startuml ExamGuard_HeadState
+' ExamGuard - State diagram for one tracked student (head_status in main.py)
+skinparam shadowing false
+hide empty description
+
+[*] --> Calibrating : track id first seen\nfirst_seen[pid] = now
+state Calibrating {
+  [*] --> Collecting
+  Collecting : calib[pid].append(off) when confidence >= 0.5
+  Collecting --> Collecting : elapsed < CALIB_SECONDS
+}
+
+Calibrating --> Monitoring : elapsed >= CALIB_SECONDS\nAND len(calib) >= MIN_SAMPLES\nbaseline = median(calib)\nstd = max(std(calib), MIN_STD)
+Calibrating --> Calibrating : elapsed >= CALIB_SECONDS\nAND len(calib) < MIN_SAMPLES\nclear calib, restart timer
+
+state Monitoring {
+  state "OK" as OK
+  state "Flagged" as Flag
+  [*] --> OK
+  OK --> OK : off is None, or window share <= RATIO
+  Flag --> Flag : window share > RATIO
+  OK --> Flag : 30-frame window full\nAND share of abs(dev) > DEV_THRESH > RATIO
+  Flag --> OK : a new frame with abs(dev) <= DEV_THRESH\npushes the share back to <= RATIO
+}
+
+Monitoring --> [*] : student leaves frame / session ends
+@enduml

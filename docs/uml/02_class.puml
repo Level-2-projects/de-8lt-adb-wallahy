@@ -1,0 +1,62 @@
+@startuml ExamGuard_Class
+' ExamGuard - Class / module diagram (the code is function-based; modules are drawn as classes)
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+package "app module (app&#46;py - Streamlit page)" as APPMOD {
+  class "AppHelpers" as AppHelpers <<module>> {
+    + WINDOW : int = 30
+    + RATIO : float = 0.7
+    + MIN_SAMPLES : int = 100
+    + MIN_STD : float = 0.05
+    + load_models() : (YOLO, YOLO)
+    + head_offset(kp, cf) : float | None
+    + inside(b, z) : bool
+    + draw(frame, b, color, text) : None
+    + banner(frame, text) : None
+    + cards_html(students, heads, phones, fps) : str
+    + log_html(log) : str
+    + header(live) : None
+  }
+  class "SessionState" as SessionState <<state>> {
+    + first_seen : dict[int, float]
+    + baseline : dict[int, float]
+    + std : dict[int, float]
+    + calib : defaultdict[int, list[float]]
+    + recent : defaultdict[int, deque[bool]]
+    + phone_hist : deque[bool]
+    + log : list[tuple[str, str, str]]
+    + last_event : dict[tuple[str, str], float]
+    + head_count : int
+    + phone_count : int
+  }
+}
+
+package "main module (main&#46;py - desktop runner)" as MAINMOD {
+  class "MainLoop" as MainLoop <<module>> {
+    + CALIB_SECONDS : int = 30
+    + MIN_SAMPLES : int = 100
+    + MIN_STD : float = 0.05
+    + DEV_THRESH : float = 3.0
+    + WINDOW : int = 30
+    + RATIO : float = 0.7
+    + head_offset(kp, cf) : float | None
+    + head_status(pid, off, now) : (str, float | None)
+  }
+}
+
+package "External libraries" as EXTLIB {
+  class "YOLO (ultralytics)" as YOLO
+  class "cv2 (OpenCV)" as CV2
+  class "streamlit" as ST
+}
+
+AppHelpers ..> SessionState : uses
+AppHelpers --> YOLO : pose + phone models
+AppHelpers --> CV2 : drawing, VideoCapture
+AppHelpers --> ST : page, widgets, cache
+MainLoop --> YOLO
+MainLoop --> CV2
+MainLoop ..> MainLoop : head_status() calls head_offset()
+@enduml

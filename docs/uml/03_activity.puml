@@ -1,0 +1,39 @@
+@startuml ExamGuard_Activity
+' ExamGuard - Activity diagram of a monitored session (app.py, run == True).
+' Per-student decisions are shown in detail in the sequence (Figure 4) and the
+' state diagram (Figure 5); this diagram shows the order of the session.
+skinparam shadowing false
+skinparam ActivityDiamondFontSize 13
+skinparam ActivityFontSize 14
+skinparam ArrowFontSize 12
+
+start
+:Set source, thresholds, proctor IDs, zone;
+if (Run monitoring on?) then (no)
+  :Render IDLE page;
+  stop
+else (yes)
+endif
+:Load the two models, open VideoCapture;
+while (capture open?) is (yes)
+  :Read frame (stop when the read fails),\nupdate FPS, build the zone;
+  :Pose track(frame, persist=True);
+  while (tracked person left?) is (yes)
+    if (proctor id or centre outside zone?) then (yes)
+      :Grey PROCTOR box, ignored for phones;
+    else (no)
+      :students += 1;
+      :off = head_offset(kp, cf);
+      :Calibrate, or test dev against the baseline\nand push the result into the 30 frame window;
+      :Raise a HEAD event when the window flags;
+      :Draw the box in calib / ok / flag colour;
+    endif
+  endwhile
+  :Detect phone boxes inside the zone and push\nphone_now into the window;
+  :Raise a PHONE event when the window flags;
+  :For each event: apply the 10 s cooldown,\nthen save a snapshot and prepend to the log;
+  :Show the frame, refresh cards every 8 frames;
+endwhile
+:cap.release();
+stop
+@enduml
